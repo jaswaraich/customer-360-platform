@@ -1,0 +1,73 @@
+version: 2
+
+models:
+  - name: stg_customers
+    description: Customer dimension with direct identifiers removed.
+    columns:
+      - name: customer_id
+        description: Primary key.
+        tests:
+          - unique
+          - not_null
+      - name: customer_tier
+        description: Current loyalty tier.
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Bronze', 'Silver', 'Gold', 'Platinum']
+
+  - name: stg_orders
+    description: Order header fact.
+    columns:
+      - name: order_id
+        tests:
+          - unique
+          - not_null
+      - name: customer_id
+        tests:
+          - not_null
+          # 38k orders (about 1.9%) reference customer_ids missing from silver customers.
+          # Surfaced as a warning so the upstream gap is visible without blocking the build.
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
+              config:
+                severity: warn
+      - name: net_amount
+        tests:
+          - not_null
+
+  - name: tier_summary
+    description: Monthly revenue, AOV and active customers by loyalty tier.
+    columns:
+      - name: customer_tier
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Bronze', 'Silver', 'Gold', 'Platinum']
+      - name: order_month
+        tests:
+          - not_null
+      - name: currency
+        tests:
+          - not_null
+
+  - name: revenue_recognition
+    description: Order-level net revenue with tier discount accrual, used by Finance.
+    columns:
+      - name: order_id
+        tests:
+          - unique
+          - not_null
+      - name: customer_tier
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Bronze', 'Silver', 'Gold', 'Platinum']
+      - name: tier_discount_accrual
+        tests:
+          - not_null

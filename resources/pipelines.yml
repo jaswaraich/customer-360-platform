@@ -1,0 +1,61 @@
+# Lakeflow Spark Declarative Pipelines for Lakeside Outfitters customer 360.
+# Each pipeline is triggered (not continuous), runs on serverless, and publishes its
+# event log to lakeside_ops so Genie can query expectation metrics.
+resources:
+  pipelines:
+    crm_ingest:
+      name: crm_ingest
+      catalog: ${var.catalog}
+      schema: ${var.schema_prefix}_silver
+      serverless: true
+      continuous: false
+      channel: current
+      configuration:
+        uc_catalog: ${var.catalog}
+        landing_root: /Volumes/${var.catalog}/${var.schema_prefix}_landing
+      libraries:
+        - glob:
+            include: ../pipelines/crm_ingest/transformations/**
+      root_path: ../pipelines/crm_ingest
+      event_log:
+        catalog: ${var.catalog}
+        schema: ${var.schema_prefix}_ops
+        name: event_log_crm_ingest
+
+    orders_ingest:
+      name: orders_ingest
+      catalog: ${var.catalog}
+      schema: ${var.schema_prefix}_silver
+      serverless: true
+      continuous: false
+      channel: current
+      configuration:
+        uc_catalog: ${var.catalog}
+        landing_root: /Volumes/${var.catalog}/${var.schema_prefix}_landing
+      libraries:
+        - glob:
+            include: ../pipelines/orders_ingest/transformations/**
+      root_path: ../pipelines/orders_ingest
+      event_log:
+        catalog: ${var.catalog}
+        schema: ${var.schema_prefix}_ops
+        name: event_log_orders_ingest
+
+    gold_marts:
+      name: gold_marts
+      catalog: ${var.catalog}
+      schema: ${var.schema_prefix}_gold
+      serverless: true
+      continuous: false
+      channel: current
+      configuration:
+        uc_catalog: ${var.catalog}
+        landing_root: /Volumes/${var.catalog}/${var.schema_prefix}_landing
+      libraries:
+        - glob:
+            include: ../pipelines/gold_marts/transformations/**
+      root_path: ../pipelines/gold_marts
+      event_log:
+        catalog: ${var.catalog}
+        schema: ${var.schema_prefix}_ops
+        name: event_log_gold_marts

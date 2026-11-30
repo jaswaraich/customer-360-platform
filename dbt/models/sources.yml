@@ -1,0 +1,48 @@
+version: 2
+
+sources:
+  - name: lakeside_silver
+    database: "{{ var('source_catalog') }}"
+    schema: lakeside_silver
+    description: Cleansed Lakeside Outfitters operational tables produced by the silver pipelines.
+    tables:
+      - name: customers
+        description: One row per customer. customer_tier is the current tier (not historised).
+        columns:
+          - name: customer_id
+            description: Primary key.
+            tests:
+              - unique
+              - not_null
+          - name: customer_tier
+            description: Current loyalty tier.
+      - name: orders
+        description: One row per order header. Amounts are in the order currency.
+        columns:
+          - name: order_id
+            tests:
+              - unique
+              - not_null
+          - name: customer_id
+            tests:
+              - not_null
+
+  - name: lakeside_bronze
+    database: "{{ var('source_catalog') }}"
+    schema: lakeside_bronze
+    description: Raw reference data loaded from the loyalty configuration feed.
+    tables:
+      - name: tier_policy
+        description: Discount and points policy per tier, effective-dated.
+        columns:
+          - name: customer_tier
+            tests:
+              - not_null
+
+  - name: lakeside_gold
+    database: "{{ var('source_catalog') }}"
+    schema: lakeside_gold
+    description: Curated gold tables. customer_segments is consumed by partner feeds.
+    tables:
+      - name: customer_segments
+        description: Segment assignment per customer.

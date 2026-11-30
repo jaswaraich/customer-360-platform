@@ -1,0 +1,30 @@
+version: 2
+
+exposures:
+  - name: finance_revenue_report
+    label: Finance revenue report
+    type: analysis
+    maturity: high
+    url: https://lakeside-outfitters.example.com/bi/finance-revenue
+    description: >
+      Monthly revenue and tier discount accrual report used by Finance for
+      period close.
+    depends_on:
+      - ref('revenue_recognition')
+    owner:
+      name: Lakeside Finance Analytics
+      email: finance-analytics@lakeside-outfitters.example.com
+
+  - name: harbor_loyalty_partners_feed
+    label: Harbor Loyalty Partners feed
+    type: application
+    maturity: medium
+    url: https://lakeside-outfitters.example.com/partners/harbor
+    description: >
+      Daily segment file delivered to Harbor Loyalty Partners. Reads the gold
+      customer_segments table directly, outside dbt lineage.
+    depends_on:
+      - source('lakeside_gold', 'customer_segments')
+    owner:
+      name: Lakeside Partnerships
+      email: partnerships@lakeside-outfitters.example.com

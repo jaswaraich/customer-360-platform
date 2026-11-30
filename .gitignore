@@ -1,0 +1,8 @@
+.databricks/
+__pycache__/
+*.pyc
+.venv/
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+.DS_Store
