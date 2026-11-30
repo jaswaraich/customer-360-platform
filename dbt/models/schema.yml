@@ -51,7 +51,8 @@ models:
       - name: order_month
         tests:
           - not_null
-      - name: currency
+      - name: net_revenue
+        description: Net revenue in USD.
         tests:
           - not_null
 
@@ -69,5 +70,8 @@ models:
               arguments:
                 values: ['Bronze', 'Silver', 'Gold', 'Platinum']
       - name: tier_discount_accrual
+        tests:
+          - not_null
+      - name: net_revenue_after_accrual_usd
         tests:
           - not_null

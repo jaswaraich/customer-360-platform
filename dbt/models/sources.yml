@@ -32,6 +32,12 @@ sources:
     schema: lakeside_bronze
     description: Raw reference data loaded from the loyalty configuration feed.
     tables:
+      - name: fx_rates
+        description: Fixed reporting FX rates to USD, effective-dated.
+        columns:
+          - name: currency
+            tests:
+              - not_null
       - name: tier_policy
         description: Discount and points policy per tier, effective-dated.
         columns:

@@ -20,7 +20,7 @@ SOURCES = {
     "lakeside_marts.revenue_recognition": f"""
         INSERT INTO {TARGET}
         SELECT {YESTERDAY}, 'lakeside_marts.revenue_recognition', customer_tier,
-               COUNT(*), CAST(SUM(net_revenue_after_accrual) AS DECIMAL(24,2)), current_timestamp()
+               COUNT(*), CAST(SUM(net_revenue_after_accrual_usd) AS DECIMAL(24,2)), current_timestamp()
         FROM {CATALOG}.lakeside_marts.revenue_recognition
         WHERE order_date = {YESTERDAY}
         GROUP BY customer_tier""",

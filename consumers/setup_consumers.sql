@@ -1,5 +1,5 @@
 -- Consumer-side objects for the Lakeside Outfitters demo: partner feed view, ops log tables, grants.
--- Run once as the catalog owner (jaspreet.waraich). Re-runnable: CREATE OR REPLACE / IF NOT EXISTS / GRANT are idempotent.
+-- Run once as the catalog owner. Re-runnable: CREATE OR REPLACE / IF NOT EXISTS / GRANT are idempotent.
 -- Service principals (application ids):
 --   lakeside-finance-reporting  b1983006-ee47-4320-9b98-606b94aab5d4
 --   lakeside-sales-analyst      b28cbb23-7884-4618-824d-89ca762d8f5a

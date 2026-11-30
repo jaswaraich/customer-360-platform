@@ -35,6 +35,8 @@ TIER_POINTS_MULT = {"Bronze": 1.0, "Silver": 1.25, "Gold": 1.5, "Platinum": 2.0}
 TIER_POINTS_MEDIAN = {"Bronze": 300, "Silver": 1200, "Gold": 4000, "Platinum": 12000}
 TIER_ORDER_WEIGHT = {"Bronze": 1.0, "Silver": 1.0, "Gold": 3.0, "Platinum": 3.0}
 TIER_POLICY_EFFECTIVE = "2025-01-01"
+# Fixed reporting rates to USD (finance plan rates for FY2026).
+FX_TO_USD = {"USD": 1.00, "CAD": 0.73, "EUR": 1.08}
 # Relative selection weight for TIER_CHANGE by current tier. Solved so that the
 # population mix is a fixed point of "pick by weight, then redraw from TIER_P excluding
 # the current tier"; without it Bronze drains over the 90-day window.
@@ -217,6 +219,14 @@ def build_tier_policy():
         "points_multiplier": TIER_POINTS_MULT[t],
         "effective_from": TIER_POLICY_EFFECTIVE,
     } for t in TIERS])
+
+
+def build_fx_rates():
+    return pd.DataFrame([{
+        "currency": cur,
+        "usd_rate": rate,
+        "effective_from": TIER_POLICY_EFFECTIVE,
+    } for cur, rate in FX_TO_USD.items()])
 
 
 def store_pool():

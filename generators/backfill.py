@@ -60,8 +60,10 @@ def main():
     # Reference CSVs, each in its own subfolder for Auto Loader
     os.makedirs(f"{ref}/stores", exist_ok=True)
     os.makedirs(f"{ref}/tier_policy", exist_ok=True)
+    os.makedirs(f"{ref}/fx_rates", exist_ok=True)
     c.build_stores().to_csv(f"{ref}/stores/stores.csv", index=False)
     c.build_tier_policy().to_csv(f"{ref}/tier_policy/tier_policy.csv", index=False)
+    c.build_fx_rates().to_csv(f"{ref}/fx_rates/fx_rates.csv", index=False)
     print("reference CSVs written")
 
     pool = c.store_pool()
