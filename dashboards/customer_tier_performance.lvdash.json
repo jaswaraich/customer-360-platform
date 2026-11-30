@@ -1,0 +1,754 @@
+{
+  "datasets": [
+    {
+      "name": "ds_daily",
+      "displayName": "Daily net revenue by tier",
+      "queryLines": [
+        "SELECT order_date, customer_tier, SUM(net_revenue) AS net_revenue, SUM(orders) AS orders ",
+        "FROM jwar_sandbox_west_catalog.lakeside_gold.revenue_by_tier ",
+        "WHERE customer_tier <> 'Unknown' ",
+        "GROUP BY order_date, customer_tier ",
+        "ORDER BY order_date"
+      ]
+    },
+    {
+      "name": "ds_tier",
+      "displayName": "Tier scorecard",
+      "queryLines": [
+        "SELECT customer_tier, SUM(orders) AS orders, SUM(net_revenue) AS net_revenue, ",
+        "SUM(discount) / SUM(net_revenue) AS discount_rate, SUM(net_revenue) / SUM(orders) AS aov ",
+        "FROM jwar_sandbox_west_catalog.lakeside_gold.revenue_by_tier ",
+        "WHERE customer_tier <> 'Unknown' ",
+        "GROUP BY customer_tier ",
+        "ORDER BY net_revenue DESC"
+      ]
+    },
+    {
+      "name": "ds_tier_channel",
+      "displayName": "AOV by tier and channel",
+      "queryLines": [
+        "SELECT customer_tier, channel, SUM(net_revenue) / SUM(orders) AS aov ",
+        "FROM jwar_sandbox_west_catalog.lakeside_gold.revenue_by_tier ",
+        "WHERE customer_tier <> 'Unknown' ",
+        "GROUP BY customer_tier, channel"
+      ]
+    },
+    {
+      "name": "ds_kpi",
+      "displayName": "Headline KPIs",
+      "queryLines": [
+        "SELECT SUM(CASE WHEN customer_tier = 'Unknown' THEN net_revenue END) AS unknown_net_revenue, ",
+        "SUM(CASE WHEN customer_tier <> 'Unknown' THEN discount END) / ",
+        "SUM(CASE WHEN customer_tier <> 'Unknown' THEN net_revenue END) AS discount_rate ",
+        "FROM jwar_sandbox_west_catalog.lakeside_gold.revenue_by_tier"
+      ]
+    },
+    {
+      "name": "ds_mix",
+      "displayName": "Order mix by tier",
+      "queryLines": [
+        "SELECT customer_tier, SUM(order_count) AS order_count ",
+        "FROM jwar_sandbox_west_catalog.lakeside_marts.tier_summary ",
+        "WHERE customer_tier <> 'Unknown' ",
+        "GROUP BY customer_tier"
+      ]
+    },
+    {
+      "name": "ds_mix_kpi",
+      "displayName": "Premium share of orders",
+      "queryLines": [
+        "SELECT SUM(CASE WHEN customer_tier IN ('Gold', 'Platinum') THEN order_count END) * 1.0 / SUM(order_count) AS premium_order_share ",
+        "FROM jwar_sandbox_west_catalog.lakeside_marts.tier_summary ",
+        "WHERE customer_tier <> 'Unknown'"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "overview",
+      "displayName": "Overview",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "header",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Customer Tier Performance\n",
+                "\n",
+                "Net revenue, discount and order value by loyalty tier (synthetic Lakeside Outfitters data). Unknown-tier revenue is excluded from tier charts and reported separately."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_net_revenue",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_daily",
+                  "fields": [
+                    {
+                      "name": "sum(net_revenue)",
+                      "expression": "SUM(`net_revenue`)"
+                    },
+                    {
+                      "name": "daily(order_date)",
+                      "expression": "DATE_TRUNC(\"DAY\", `order_date`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(net_revenue)",
+                  "displayName": "Net revenue (tiered)",
+                  "format": {
+                    "type": "number",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                },
+                "period": {
+                  "fieldName": "daily(order_date)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Net revenue (tiered)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_discount_rate",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_kpi",
+                  "fields": [
+                    {
+                      "name": "discount_rate",
+                      "expression": "`discount_rate`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "discount_rate",
+                  "displayName": "Discount rate (% of net revenue)",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Discount rate (% of net revenue)"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_premium_share",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_mix_kpi",
+                  "fields": [
+                    {
+                      "name": "premium_order_share",
+                      "expression": "`premium_order_share`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "premium_order_share",
+                  "displayName": "Gold + Platinum share of orders",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Gold + Platinum share of orders"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_unknown_revenue",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_kpi",
+                  "fields": [
+                    {
+                      "name": "unknown_net_revenue",
+                      "expression": "`unknown_net_revenue`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "unknown_net_revenue",
+                  "displayName": "Unknown tier net revenue",
+                  "format": {
+                    "type": "number",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Unknown tier net revenue"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "line_daily",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_daily",
+                  "fields": [
+                    {
+                      "name": "order_date",
+                      "expression": "`order_date`"
+                    },
+                    {
+                      "name": "customer_tier",
+                      "expression": "`customer_tier`"
+                    },
+                    {
+                      "name": "net_revenue",
+                      "expression": "`net_revenue`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "order_date",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Order date"
+                },
+                "y": {
+                  "fieldName": "net_revenue",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Net revenue"
+                },
+                "color": {
+                  "fieldName": "customer_tier",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Bronze",
+                        "color": "#FE9000"
+                      },
+                      {
+                        "value": "Silver",
+                        "color": "#3C6997"
+                      },
+                      {
+                        "value": "Gold",
+                        "color": "#FFDD4A"
+                      },
+                      {
+                        "value": "Platinum",
+                        "color": "#1D425C"
+                      }
+                    ]
+                  },
+                  "displayName": "Tier"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Daily net revenue by tier"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 8,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "pie_mix",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_mix",
+                  "fields": [
+                    {
+                      "name": "customer_tier",
+                      "expression": "`customer_tier`"
+                    },
+                    {
+                      "name": "order_count",
+                      "expression": "`order_count`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "order_count",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Orders"
+                },
+                "color": {
+                  "fieldName": "customer_tier",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Bronze",
+                        "color": "#FE9000"
+                      },
+                      {
+                        "value": "Silver",
+                        "color": "#3C6997"
+                      },
+                      {
+                        "value": "Gold",
+                        "color": "#FFDD4A"
+                      },
+                      {
+                        "value": "Platinum",
+                        "color": "#1D425C"
+                      }
+                    ]
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Order mix by tier (tier_summary, all months)"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 5,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_discount",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_tier",
+                  "fields": [
+                    {
+                      "name": "customer_tier",
+                      "expression": "`customer_tier`"
+                    },
+                    {
+                      "name": "discount_rate",
+                      "expression": "`discount_rate`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "customer_tier",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "Bronze",
+                        "Silver",
+                        "Gold",
+                        "Platinum"
+                      ]
+                    }
+                  },
+                  "displayName": "Tier"
+                },
+                "y": {
+                  "fieldName": "discount_rate",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Discount rate",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Discount rate by tier"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_aov",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_tier_channel",
+                  "fields": [
+                    {
+                      "name": "customer_tier",
+                      "expression": "`customer_tier`"
+                    },
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "aov",
+                      "expression": "`aov`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "mark": {
+                "layout": "group"
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "customer_tier",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "Bronze",
+                        "Silver",
+                        "Gold",
+                        "Platinum"
+                      ]
+                    }
+                  },
+                  "displayName": "Tier"
+                },
+                "y": {
+                  "fieldName": "aov",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "AOV",
+                  "format": {
+                    "type": "number",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                },
+                "color": {
+                  "fieldName": "channel",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "web",
+                        "color": "#5ADBFF"
+                      },
+                      {
+                        "value": "app",
+                        "color": "#3C6997"
+                      },
+                      {
+                        "value": "store",
+                        "color": "#99DDB4"
+                      }
+                    ]
+                  },
+                  "displayName": "Channel"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Average order value by tier and channel"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 11,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "table_tiers",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_tier",
+                  "fields": [
+                    {
+                      "name": "customer_tier",
+                      "expression": "`customer_tier`"
+                    },
+                    {
+                      "name": "orders",
+                      "expression": "`orders`"
+                    },
+                    {
+                      "name": "net_revenue",
+                      "expression": "`net_revenue`"
+                    },
+                    {
+                      "name": "discount_rate",
+                      "expression": "`discount_rate`"
+                    },
+                    {
+                      "name": "aov",
+                      "expression": "`aov`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "customer_tier",
+                    "displayName": "Tier"
+                  },
+                  {
+                    "fieldName": "orders",
+                    "displayName": "Orders",
+                    "format": {
+                      "type": "number",
+                      "abbreviation": "compact",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 1
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "net_revenue",
+                    "displayName": "Net revenue",
+                    "format": {
+                      "type": "number",
+                      "abbreviation": "compact",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 2
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "discount_rate",
+                    "displayName": "Discount rate",
+                    "format": {
+                      "type": "number-percent",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 1
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "aov",
+                    "displayName": "AOV",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 2
+                      }
+                    }
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Tier scorecard"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 16,
+            "width": 12,
+            "height": 6
+          }
+        }
+      ]
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "canvasBackgroundColor": {
+        "light": "#FCFCFC",
+        "dark": "#1F272D"
+      },
+      "widgetBackgroundColor": {
+        "light": "#FFFFFF",
+        "dark": "#11171C"
+      },
+      "widgetBorderColor": {
+        "light": "#FFFFFF",
+        "dark": "#11171C"
+      },
+      "fontColor": {
+        "light": "#11171C",
+        "dark": "#E8ECF0"
+      },
+      "selectionColor": {
+        "light": "#2272B4",
+        "dark": "#8ACAFF"
+      },
+      "visualizationColors": [
+        "#FE9000",
+        "#3C6997",
+        "#FFDD4A",
+        "#1D425C",
+        "#5ADBFF",
+        "#99DDB4",
+        "#FF7E5C"
+      ],
+      "widgetHeaderAlignment": "LEFT"
+    }
+  }
+}

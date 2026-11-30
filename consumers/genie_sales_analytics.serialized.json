@@ -1,0 +1,131 @@
+{
+  "version": 2,
+  "config": {
+    "sample_questions": [
+      {
+        "id": "522a723200284b6a88be23144e4e2f4a",
+        "question": [
+          "What is the average order value by tier and channel?"
+        ]
+      },
+      {
+        "id": "6520b02c1c82415f9016248f21d4788a",
+        "question": [
+          "Which customer tier generated the most net revenue in the last 30 days?"
+        ]
+      },
+      {
+        "id": "9542c593d3614cdabfdf4f1cb69c9041",
+        "question": [
+          "How did net revenue by region change month over month?"
+        ]
+      },
+      {
+        "id": "b704d344840c4437b39694e04312eaf1",
+        "question": [
+          "What share of 90-day revenue comes from Platinum customers in each region?"
+        ]
+      },
+      {
+        "id": "c2dccdd7540a429980dcebbe991cc908",
+        "question": [
+          "How much revenue is booked to customers with an Unknown tier?"
+        ]
+      }
+    ]
+  },
+  "data_sources": {
+    "tables": [
+      {
+        "identifier": "jwar_sandbox_west_catalog.lakeside_gold.customer_segments",
+        "column_configs": [
+          {
+            "column_name": "customer_id",
+            "exclude": true
+          },
+          {
+            "column_name": "customer_tier",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "region",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      },
+      {
+        "identifier": "jwar_sandbox_west_catalog.lakeside_gold.revenue_by_tier",
+        "column_configs": [
+          {
+            "column_name": "channel",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "customer_tier",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "region",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      },
+      {
+        "identifier": "jwar_sandbox_west_catalog.lakeside_marts.revenue_recognition",
+        "column_configs": [
+          {
+            "column_name": "customer_id",
+            "exclude": true
+          },
+          {
+            "column_name": "customer_tier",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      },
+      {
+        "identifier": "jwar_sandbox_west_catalog.lakeside_marts.tier_summary",
+        "column_configs": [
+          {
+            "column_name": "currency",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "customer_tier",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      }
+    ]
+  },
+  "instructions": {
+    "example_question_sqls": [
+      {
+        "id": "a748294012b74b8598da79fbf30926cb",
+        "question": [
+          "Net revenue by tier for the last 30 days"
+        ],
+        "sql": [
+          "SELECT customer_tier, SUM(net_revenue) AS net_revenue FROM jwar_sandbox_west_catalog.lakeside_gold.revenue_by_tier WHERE order_date >= date_sub(current_date(), 30) GROUP BY customer_tier ORDER BY net_revenue DESC "
+        ]
+      }
+    ],
+    "text_instructions": [
+      {
+        "id": "1412cfbd397343288590bde96ada4d23",
+        "content": [
+          "Tier 'Unknown' means no valid tier history for the customer. Exclude it from tier comparisons unless the user asks for it.",
+          "lakeside_marts.tier_summary contains CAD, EUR and USD rows. Do not add net_revenue across currencies; group by currency or use order_count.",
+          "lakeside_gold.revenue_by_tier has no currency column. Revenue there is treated as a single reporting currency; say so when it matters.",
+          "Tier mix questions: use customer_segments for 90-day customer-level revenue and revenue_by_tier for daily trends."
+        ]
+      }
+    ]
+  }
+}

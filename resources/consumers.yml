@@ -1,0 +1,84 @@
+# Consumers of the Lakeside Outfitters customer 360 platform (demo for Genie One lineage + access story).
+#
+# Service principals (run_as identities; no secrets or tokens are created for them):
+#   lakeside-finance-reporting  application_id b1983006-ee47-4320-9b98-606b94aab5d4
+#   lakeside-sales-analyst      application_id b28cbb23-7884-4618-824d-89ca762d8f5a
+#   harbor-partner-sync         application_id 2b0c1382-7b97-45a2-b9fa-ffb4529bad53
+#
+# Genie space "Lakeside Sales Analytics"  space_id 01f1ecedcd0317758b8b48c08f29653f
+#   (created via the Genie API from consumers/genie_sales_analytics.serialized.json; not a bundle resource)
+#
+# Objects, grants and log tables are created by consumers/setup_consumers.sql.
+resources:
+  jobs:
+    harbor_partner_monthly_pull:
+      name: harbor_partner_monthly_pull
+      description: Monthly pull of the Harbor Loyalty Partners feed (Schedule B). Reads lakeside_gold.harbor_partner_feed and logs the row count to lakeside_ops.harbor_pull_log.
+      run_as:
+        service_principal_name: 2b0c1382-7b97-45a2-b9fa-ffb4529bad53
+      max_concurrent_runs: 1
+      schedule:
+        # Approximates the first business day of the month: 06:00 UTC on day 1.
+        quartz_cron_expression: "0 0 6 1 * ?"
+        timezone_id: UTC
+        pause_status: UNPAUSED
+      tasks:
+        - task_key: pull_partner_feed
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../jobs/harbor_partner_pull.sql
+
+    finance_revenue_extract:
+      name: finance_revenue_extract
+      description: Daily revenue-by-tier extract for Finance. Reads yesterday from lakeside_marts.revenue_recognition and lakeside_gold.revenue_by_tier into lakeside_ops.finance_daily_extract.
+      run_as:
+        service_principal_name: b1983006-ee47-4320-9b98-606b94aab5d4
+      max_concurrent_runs: 1
+      schedule:
+        quartz_cron_expression: "0 0 6 * * ?"
+        timezone_id: UTC
+        pause_status: UNPAUSED
+      environments:
+        - environment_key: finance_env
+          spec:
+            client: "4"
+            dependencies:
+              - databricks-sql-connector>=3.0.0
+      tasks:
+        - task_key: extract_revenue_by_tier
+          environment_key: finance_env
+          spark_python_task:
+            python_file: ../jobs/finance_revenue_extract.py
+            parameters: ["--warehouse-id", "${var.warehouse_id}"]
+
+    genie_sales_questions:
+      name: genie_sales_questions
+      description: Twice-daily questions to the Lakeside Sales Analytics Genie space (3 of 5 rotating questions per run). Logs question and status to lakeside_ops.genie_question_log.
+      run_as:
+        service_principal_name: b28cbb23-7884-4618-824d-89ca762d8f5a
+      max_concurrent_runs: 1
+      schedule:
+        quartz_cron_expression: "0 0 9,14 * * ?"
+        timezone_id: UTC
+        pause_status: UNPAUSED
+      environments:
+        - environment_key: genie_env
+          spec:
+            client: "4"
+            dependencies:
+              - databricks-sdk>=0.156.0
+      tasks:
+        - task_key: ask_genie
+          environment_key: genie_env
+          spark_python_task:
+            python_file: ../jobs/genie_sales_questions.py
+            parameters: ["--space-id", "01f1ecedcd0317758b8b48c08f29653f"]
+
+  dashboards:
+    customer_tier_performance:
+      display_name: Customer Tier Performance
+      file_path: ../dashboards/customer_tier_performance.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+      dataset_catalog: ${var.catalog}
+      dataset_schema: ${var.schema_prefix}_gold

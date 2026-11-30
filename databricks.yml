@@ -24,3 +24,10 @@ targets:
     permissions:
       - user_name: ${workspace.current_user.userName}
         level: CAN_MANAGE
+      # Consumer service accounts need to read their job files in the bundle folder.
+      - service_principal_name: b1983006-ee47-4320-9b98-606b94aab5d4  # lakeside-finance-reporting
+        level: CAN_VIEW
+      - service_principal_name: b28cbb23-7884-4618-824d-89ca762d8f5a  # lakeside-sales-analyst
+        level: CAN_VIEW
+      - service_principal_name: 2b0c1382-7b97-45a2-b9fa-ffb4529bad53  # harbor-partner-sync
+        level: CAN_VIEW
